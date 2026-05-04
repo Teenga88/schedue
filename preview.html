@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตารางชีวิต — คุณที</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #F8F7F4;
+    --surface: #FFFFFF;
+    --surface2: #F1EFE8;
+    --border: #E0DED6;
+    --border2: #C8C6BE;
+    --text: #1A1917;
+    --text2: #5A5854;
+    --text3: #9A9894;
+
+    --work-bg: #E8F0FB; --work: #1A5BBF; --work-dark: #0D3A7A;
+    --sleep-bg: #EEEDFE; --sleep: #534AB7; --sleep-dark: #3C3489;
+    --trade-bg: #EAF5E8; --trade: #2E7D32; --trade-dark: #1B5E20;
+    --habit-bg: #FFF3E0; --habit: #E65100; --habit-dark: #BF360C;
+    --social-bg: #FCE4EC; --social: #AD1457; --social-dark: #880E4F;
+    --commute-bg: #F3F3F3; --commute: #555; --commute-dark: #333;
+    --free-bg: #F8F7F4; --free: #7A7870; --free-dark: #4A4840;
+    --meal-bg: #F9FBE7; --meal: #558B2F; --meal-dark: #33691E;
+
+    --morning: #F59E0B;
+    --afternoon: #3B82F6;
+    --night: #7C3AED;
+    --dayoff: #10B981;
+
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* LAYOUT */
+  .layout { display: grid; grid-template-columns: 360px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .main { padding: 24px; overflow-y: auto; }
+
+  /* HEADER */
+  .sidebar-header { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .app-title { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .app-subtitle { font-size: 12px; color: var(--text3); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* CALENDAR */
+  .calendar-section { padding: 16px 20px; flex: 1; }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .cal-month { font-size: 15px; font-weight: 600; }
+  .cal-nav { display: flex; gap: 4px; }
+  .cal-nav button { width: 28px; height: 28px; border: 1px solid var(--border); border-radius: var(--radius); background: none; cursor: pointer; font-size: 14px; color: var(--text2); display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .cal-nav button:hover { background: var(--surface2); border-color: var(--border2); }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-dow { font-size: 10px; font-weight: 500; color: var(--text3); text-align: center; padding: 4px 0 6px; letter-spacing: 0.05em; }
+  .cal-day { aspect-ratio: 1; border-radius: 6px; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.12s; border: 1.5px solid transparent; font-size: 12px; font-weight: 500; }
+  .cal-day:hover { border-color: var(--border2); }
+  .cal-day.empty { cursor: default; }
+  .cal-day.today { border-color: var(--text) !important; }
+  .cal-day.selected { border-color: var(--text) !important; box-shadow: 0 0 0 2px rgba(26,25,23,0.15); }
+  .cal-day .shift-dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 2px; }
+  .cal-day .day-num { font-size: 12px; font-weight: 500; line-height: 1; }
+
+  .cal-day.shift-morning { background: #FFF8E1; }
+  .cal-day.shift-morning .day-num { color: #92400E; }
+  .cal-day.shift-afternoon { background: #E3F2FD; }
+  .cal-day.shift-afternoon .day-num { color: #1565C0; }
+  .cal-day.shift-night { background: #EDE7F6; }
+  .cal-day.shift-night .day-num { color: #4527A0; }
+  .cal-day.shift-dayoff { background: #E8F5E9; }
+  .cal-day.shift-dayoff .day-num { color: #1B5E20; }
+  .cal-day.shift-none { background: var(--surface2); }
+  .cal-day.shift-none .day-num { color: var(--text3); }
+
+  /* SHIFT PICKER */
+  .shift-picker { padding: 14px 20px; border-top: 1px solid var(--border); }
+  .shift-picker-title { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .shift-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .shift-opt { padding: 8px 10px; border-radius: var(--radius); border: 1.5px solid var(--border); cursor: pointer; transition: all 0.12s; display: flex; align-items: center; gap: 8px; }
+  .shift-opt:hover { border-color: var(--border2); background: var(--surface2); }
+  .shift-opt.active { border-width: 1.5px; }
+  .shift-opt-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .shift-opt-label { font-size: 12px; font-weight: 500; }
+  .shift-opt-time { font-size: 10px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; }
+
+  .shift-opt.opt-morning.active { background: #FFF8E1; border-color: var(--morning); }
+  .shift-opt.opt-afternoon.active { background: #E3F2FD; border-color: var(--afternoon); }
+  .shift-opt.opt-night.active { background: #EDE7F6; border-color: var(--night); }
+  .shift-opt.opt-dayoff.active { background: #E8F5E9; border-color: var(--dayoff); }
+
+  /* QUICK FILL */
+  .quick-fill { padding: 12px 20px; border-top: 1px solid var(--border); }
+  .quick-fill-title { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .quick-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick-btn { font-size: 11px; padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border); background: none; cursor: pointer; color: var(--text2); transition: all 0.12s; font-family: 'IBM Plex Sans Thai', sans-serif; }
+  .quick-btn:hover { background: var(--surface2); border-color: var(--border2); }
+
+  /* MONTHLY SUMMARY BAR */
+  .month-summary { padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface2); }
+  .month-summary-title { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .summary-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+  .chip-morning { background: #FFF3CD; color: #92400E; }
+  .chip-afternoon { background: #DBEAFE; color: #1D4ED8; }
+  .chip-night { background: #EDE7F6; color: #5B21B6; }
+  .chip-dayoff { background: #D1FAE5; color: #065F46; }
+  .chip-none { background: var(--surface); color: var(--text3); border: 1px solid var(--border); }
+
+  /* MAIN CONTENT */
+  .main-header { margin-bottom: 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .main-date { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
+  .main-shift-badge { font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 20px; margin-top: 4px; display: inline-block; }
+  .badge-morning { background: #FFF3CD; color: #92400E; }
+  .badge-afternoon { background: #DBEAFE; color: #1D4ED8; }
+  .badge-night { background: #EDE7F6; color: #5B21B6; }
+  .badge-dayoff { background: #D1FAE5; color: #065F46; }
+  .badge-none { background: var(--surface2); color: var(--text3); }
+
+  /* TIMELINE */
+  .timeline-section { background: var(--surface); border-radius: var(--radius-xl); border: 1px solid var(--border); overflow: hidden; margin-bottom: 20px; }
+  .timeline-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .timeline-title { font-size: 13px; font-weight: 600; }
+  .tl-note { font-size: 11px; color: var(--text3); }
+
+  .timeline-body { }
+  .tl-row { display: grid; grid-template-columns: 72px 1fr; border-bottom: 1px solid var(--border); }
+  .tl-row:last-child { border-bottom: none; }
+  .tl-time { padding: 10px 12px; font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); border-right: 1px solid var(--border); display: flex; align-items: center; background: var(--surface2); }
+  .tl-block { padding: 10px 16px; display: flex; align-items: center; gap: 12px; transition: background 0.1s; }
+  .tl-block:hover { filter: brightness(0.97); }
+  .tl-icon { font-size: 16px; flex-shrink: 0; width: 20px; text-align: center; }
+  .tl-info { flex: 1; }
+  .tl-label { font-size: 13px; font-weight: 500; }
+  .tl-desc { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .tl-dur { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); white-space: nowrap; }
+
+  .tl-work { background: var(--work-bg); }
+  .tl-work .tl-label { color: var(--work-dark); }
+  .tl-sleep { background: var(--sleep-bg); }
+  .tl-sleep .tl-label { color: var(--sleep-dark); }
+  .tl-trade { background: var(--trade-bg); }
+  .tl-trade .tl-label { color: var(--trade-dark); }
+  .tl-habit { background: var(--habit-bg); }
+  .tl-habit .tl-label { color: var(--habit-dark); }
+  .tl-social { background: var(--social-bg); }
+  .tl-social .tl-label { color: var(--social-dark); }
+  .tl-commute { background: var(--commute-bg); }
+  .tl-commute .tl-label { color: var(--commute-dark); }
+  .tl-free { background: var(--free-bg); }
+  .tl-free .tl-label { color: var(--free-dark); }
+  .tl-meal { background: var(--meal-bg); }
+  .tl-meal .tl-label { color: var(--meal-dark); }
+
+  .warn-block { background: #FFF3E0; border-left: 3px solid #E65100; padding: 10px 16px; font-size: 12px; color: #BF360C; display: flex; gap: 8px; align-items: flex-start; }
+
+  /* STATS GRID */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat-val { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; font-family: 'IBM Plex Mono', monospace; }
+  .stat-unit { font-size: 12px; font-weight: 400; color: var(--text3); }
+  .stat-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  /* INSIGHT PANEL */
+  .insight-panel { background: var(--surface); border-radius: var(--radius-xl); border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; }
+  .insight-header { font-size: 13px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .insight-list { display: flex; flex-direction: column; gap: 10px; }
+  .insight-item { display: flex; gap: 10px; font-size: 13px; }
+  .insight-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; flex-shrink: 0; margin-top: 2px; height: fit-content; letter-spacing: 0.04em; }
+  .badge-warn { background: #FFF3E0; color: #E65100; }
+  .badge-ok { background: #E8F5E9; color: #2E7D32; }
+  .badge-tip { background: #E3F2FD; color: #1565C0; }
+  .insight-text { color: var(--text2); line-height: 1.5; }
+
+  /* MONTHLY VIEW */
+  .monthly-section { background: var(--surface); border-radius: var(--radius-xl); border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; }
+  .monthly-title { font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+  .monthly-bars { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 100px 1fr 50px; gap: 10px; align-items: center; }
+  .bar-label { font-size: 12px; color: var(--text2); }
+  .bar-track { background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .bar-val { font-size: 12px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); text-align: right; }
+
+  /* LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab-btn { padding: 10px 18px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text3); border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; font-family: 'IBM Plex Sans Thai', sans-serif; transition: all 0.15s; }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--text); }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text3); }
+  .empty-state .es-icon { font-size: 40px; margin-bottom: 14px; }
+  .empty-state .es-title { font-size: 15px; font-weight: 500; color: var(--text2); margin-bottom: 8px; }
+  .empty-state .es-desc { font-size: 13px; line-height: 1.6; }
+
+  /* TOOLTIP for commute detail */
+  .commute-detail { background: var(--surface2); border-radius: var(--radius); padding: 6px 12px; margin: 0 16px 4px; font-size: 11px; color: var(--text3); display: flex; gap: 12px; flex-wrap: wrap; }
+  .commute-item { display: flex; align-items: center; gap: 4px; }
+
+  .section-divider { padding: 6px 20px; background: var(--surface2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="app-title">ตารางชีวิต</div>
+      <div class="app-subtitle">life.schedule / คุณที</div>
+    </div>
+
+    <div class="calendar-section">
+      <div class="cal-header">
+        <div class="cal-month" id="calMonth"></div>
+        <div class="cal-nav">
+          <button onclick="changeMonth(-1)">‹</button>
+          <button onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="shift-picker">
+      <div class="shift-picker-title">กำหนดกะ — วันที่เลือก</div>
+      <div class="shift-options">
+        <div class="shift-opt opt-morning" onclick="setShift('morning')">
+          <div class="shift-opt-dot" style="background:var(--morning)"></div>
+          <div>
+            <div class="shift-opt-label">กะเช้า</div>
+            <div class="shift-opt-time">07 · 08:00–17:30</div>
+          </div>
+        </div>
+        <div class="shift-opt opt-afternoon" onclick="setShift('afternoon')">
+          <div class="shift-opt-dot" style="background:var(--afternoon)"></div>
+          <div>
+            <div class="shift-opt-label">กะบ่าย</div>
+            <div class="shift-opt-time">15 · 13:30–23:00</div>
+          </div>
+        </div>
+        <div class="shift-opt opt-night" onclick="setShift('night')">
+          <div class="shift-opt-dot" style="background:var(--night)"></div>
+          <div>
+            <div class="shift-opt-label">กะดึก</div>
+            <div class="shift-opt-time">23 · 23:00–08:30</div>
+          </div>
+        </div>
+        <div class="shift-opt opt-dayoff" onclick="setShift('dayoff')">
+          <div class="shift-opt-dot" style="background:var(--dayoff)"></div>
+          <div>
+            <div class="shift-opt-label">วันหยุด</div>
+            <div class="shift-opt-time">Day Off</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-fill">
+      <div class="quick-fill-title">กรอกรวดเดียว</div>
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="fillWeekdays('morning')">จ–ศ เช้า</button>
+        <button class="quick-btn" onclick="fillWeekdays('afternoon')">จ–ศ บ่าย</button>
+        <button class="quick-btn" onclick="fillWeekdays('night')">จ–ศ ดึก</button>
+        <button class="quick-btn" onclick="fillWeekends('dayoff')">ส–อา หยุด</button>
+        <button class="quick-btn" onclick="clearMonth()">ล้างเดือนนี้</button>
+      </div>
+    </div>
+
+    <div class="month-summary">
+      <div class="month-summary-title">สรุปเดือนนี้</div>
+      <div class="summary-chips" id="summaryChips"></div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div id="mainContent"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let selectedDate = null;
+let scheduleData = JSON.parse(localStorage.getItem('lifeSchedule') || '{}');
+
+const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const THAI_DAYS_SHORT = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const SHIFT_LABELS = { morning:'กะเช้า', afternoon:'กะบ่าย', night:'กะดึก', dayoff:'วันหยุด' };
+
+// ============================================================
+// SCHEDULE DEFINITIONS — ใช้รหัสกะจริง + รูทีนวันหยุดแบบดูวันก่อน/วันถัดไป
+// ============================================================
+const SHIFT_TIME = {
+  morning: {
+    code: '07', label: 'กะเช้า', start: '08:00', end: '17:30',
+    leaveHome: '07:20', afterWorkReady: '17:45', arriveHome: '18:20',
+    tradeStart: '19:00', tradeEnd: '23:00'
+  },
+  afternoon: {
+    code: '15', label: 'กะบ่าย', start: '13:30', end: '23:00',
+    leaveHome: '12:45', afterWorkReady: '23:15', arriveHome: '23:50',
+    tradeStart: '19:00', tradeEnd: '23:00'
+  },
+  night: {
+    code: '23', label: 'กะดึก', start: '23:00', end: '08:30',
+    leaveHome: '22:15', afterWorkReady: '08:45', arriveHome: '09:30',
+    tradeStart: '19:00', tradeEnd: '21:45', prepareStart: '21:45'
+  }
+};
+
+function getDateOffsetKey(key, offsetDays) {
+  if (!key) return null;
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + offsetDays);
+  return getKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+}
+
+function getRelativeShift(offsetDays) {
+  const k = getDateOffsetKey(selectedDate, offsetDays);
+  return k ? (scheduleData[k] || 'none') : 'none';
+}
+
+function shiftName(s) {
+  return SHIFT_LABELS[s] || 'ยังไม่กำหนด';
+}
+
+function getTransitionContext() {
+  return {
+    prev: getRelativeShift(-1),
+    current: selectedDate ? (scheduleData[selectedDate] || 'none') : 'none',
+    next: getRelativeShift(1)
+  };
+}
+
+function makeBlock(time, end, cat, icon, label, desc, dur, extra = {}) {
+  return { time, end, cat, icon, label, desc, dur, ...extra };
+}
+
+function getSchedule(shift) {
+  const ctx = getTransitionContext();
+  if (shift === 'dayoff') return getDayoffSchedule(ctx.prev, ctx.next);
+  const t = SHIFT_TIME[shift];
+  if (!t) return [];
+
+  const schedules = {
+    morning: [
+      makeBlock('00:00', '06:30', 'sleep', '🌙', 'นอนหลับ', 'พักผ่อนก่อนกะเช้า — เป้าหมายขั้นต่ำ 6.5 ชั่วโมง', '6.5ชม.'),
+      makeBlock('06:30', t.leaveHome, 'free', '☀️', 'ตื่น / ล้างหน้า แต่งตัว', 'เตรียมตัว กินอะไรเบาๆ ก่อนออกจากบ้าน', '50น.'),
+      makeBlock(t.leaveHome, t.start, 'commute', '🚗', 'ขับรถไปทำงาน', `ออกจากบ้าน ${t.leaveHome} เพื่อให้ทันรหัส 07 (${t.start}–${t.end})`, '40น.',
+        { detail:[`ออกบ้าน ${t.leaveHome}`, 'เผื่อเดินทาง + สแกนนิ้ว', `เข้างาน ${t.start}`, 'รหัสกะ 07'] }),
+      makeBlock(t.start, '12:00', 'work', '🏢', 'งานประจำ (ช่วงเช้า)', 'โฟกัสงานเต็มที่', '4ชม.'),
+      makeBlock('12:00', '13:00', 'meal', '🍜', 'พักกลางวัน / กินข้าว', 'พักสมอง เติมพลังงาน', '1ชม.'),
+      makeBlock('13:00', t.end, 'work', '🏢', 'งานประจำ (ช่วงบ่าย)', `ทำงานต่อจนเลิกกะ ${t.end}`, '4.5ชม.'),
+      makeBlock(t.end, t.afterWorkReady, 'free', '📋', 'สแกนนิ้วออก / เก็บของ', 'กันเวลาเก็บของ เปลี่ยนชุด คุยส่งงาน', '15น.'),
+      makeBlock(t.afterWorkReady, t.arriveHome, 'commute', '🚗', 'ขับรถกลับบ้าน', `ถึงบ้านจริงประมาณ ${t.arriveHome}`, '35น.',
+        { detail:[`เลิกงาน ${t.end}`, `พร้อมออก ${t.afterWorkReady}`, `ถึงบ้าน ~${t.arriveHome}`] }),
+      makeBlock(t.arriveHome, '19:00', 'meal', '🍜', 'กินข้าวเย็น / รีเซ็ตสมอง', 'ไม่ควรยัดกิจกรรมหนัก เพราะเหลือเวลาน้อยก่อนเทรด', '40น.'),
+      makeBlock('19:00', '23:00', 'trade', '📈', 'หน้าต่างเทรด', 'NY Open — เทรดหลังกลับถึงบ้าน ไม่ชนงาน', '4ชม.'),
+      makeBlock('23:00', '00:00', 'free', '🌙', 'ล้างหน้า / เตรียมนอน', 'Wind down หลังเทรด ห้ามลากยาว', '1ชม.'),
+    ],
+    afternoon: [
+      makeBlock('00:00', '08:00', 'sleep', '🌙', 'นอนหลับ', 'กะบ่ายควรนอนให้พอ เพราะเลิกดึก', '8ชม.'),
+      makeBlock('08:00', '09:30', 'free', '☀️', 'ตื่น / เช้าอย่างช้าๆ', 'กาแฟ ข่าว ดู chart เบาๆ', '1.5ชม.'),
+      makeBlock('09:30', '11:00', 'habit', '🏃', 'ออกกำลังกาย / วิ่ง', 'ช่วงที่ไม่ชนงานและไม่ชนเทรด', '1.5ชม.'),
+      makeBlock('11:00', '12:00', 'meal', '🍜', 'กินข้าว / อาบน้ำ', 'เติมพลังงานก่อนเข้ากะบ่าย', '1ชม.'),
+      makeBlock('12:00', '12:30', 'social', '👨‍👩‍👧', 'เวลาครอบครัว / ส่วนตัว', 'ช่องว่างสั้นก่อนออกงาน', '30น.'),
+      makeBlock('12:30', t.leaveHome, 'free', '📋', 'เตรียมตัวออกงาน', 'เก็บของ เช็กของจำเป็น', '15น.'),
+      makeBlock(t.leaveHome, t.start, 'commute', '🚗', 'ขับรถไปทำงาน', `ออก ${t.leaveHome} เพื่อให้ทันรหัส 15 (${t.start}–${t.end})`, '45น.',
+        { detail:[`ออกบ้าน ${t.leaveHome}`, 'เผื่อรถช่วงเที่ยง/บ่าย', `เข้างาน ${t.start}`, 'รหัสกะ 15'] }),
+      makeBlock(t.start, '19:00', 'work', '🏢', 'งานประจำ (บ่าย–เย็น)', 'ทำงานเต็มช่วงก่อนตลาด NY', '5.5ชม.'),
+      makeBlock('19:00', t.end, 'trade', '📈', 'หน้าต่างเทรดระหว่างงาน', 'NY Open คาบเกี่ยวงาน — ใช้ Alert เท่านั้น อย่าจ้องจอทิ้งงาน', '4ชม.',
+        { warn:'กะบ่ายรหัส 15 เลิก 23:00 พอดีกับเวลาปิดหน้าต่างเทรด ต้องระวังเสียสมาธิจากงานประจำ' }),
+      makeBlock(t.end, t.afterWorkReady, 'free', '📋', 'สแกนนิ้วออก / เก็บของ', 'สแกนออก เก็บของ พร้อมกลับ', '15น.'),
+      makeBlock(t.afterWorkReady, t.arriveHome, 'commute', '🚗', 'ขับรถกลับบ้านดึก', `ถึงบ้านจริงประมาณ ${t.arriveHome}`, '35น.',
+        { detail:[`เลิกงาน ${t.end}`, `พร้อมออก ${t.afterWorkReady}`, `ถึงบ้าน ~${t.arriveHome}`, 'ถนนโล่ง แต่ระวังง่วง'] }),
+      makeBlock(t.arriveHome, '00:00', 'free', '🌙', 'กินอะไรเบาๆ / เตรียมนอน', 'ไม่ควรเปิดเทรดต่อหลังเลิกงาน', '10น.'),
+    ],
+    night: [
+      makeBlock('00:00', t.end, 'work', '🏢', 'งานประจำ กะดึก', `ทำงานต่อจากคืนก่อนจนเลิกกะ ${t.end}`, '8.5ชม.'),
+      makeBlock(t.end, t.afterWorkReady, 'free', '📋', 'สแกนนิ้วออก / เก็บของ', 'กันเวลาเก็บของ คุยส่งงาน และลดความรีบ', '15น.'),
+      makeBlock(t.afterWorkReady, t.arriveHome, 'commute', '🚗', 'ขับรถกลับบ้านหลังกะดึก', 'ชั่วโมงเร่งด่วนเช้า + ง่วงหลังทำงานทั้งคืน', '45น.',
+        { detail:[`เลิกงาน ${t.end}`, `พร้อมออก ${t.afterWorkReady}`, `ถึงบ้าน ~${t.arriveHome}`, 'ช่วงนี้ห้ามฝืนถ้าง่วงมาก'],
+          warn:'กะดึกต้องคิดเวลาจริงจากหลังเลิกงาน ไม่ใช่นอนตอน 00:00 — จุดนี้คือบั๊กหลักของไฟล์เดิม' }),
+      makeBlock(t.arriveHome, '10:00', 'free', '🛁', 'อาบน้ำ / เตรียมนอน', 'ทำให้ร่างกายรู้ว่าจะนอน ลดแสง ลดมือถือ', '30น.'),
+      makeBlock('10:00', '15:30', 'sleep', '🌙', 'นอนหลับหลักหลังกะดึก', 'นอนหลังเลิกงานจริง — ไม่ซ้อนกับเวลาเข้างาน', '5.5ชม.'),
+      makeBlock('15:30', '16:00', 'meal', '🍜', 'กินข้าวมื้อแรกของวัน', 'คือ “มื้อเช้า” ของคนกะดึก', '30น.'),
+      makeBlock('16:00', '16:30', 'free', '☀️', 'เริ่มต้นวัน / ดู chart', 'เช็กข่าวและเตรียมแผนแบบไม่รีบ', '30น.'),
+      makeBlock('16:30', '17:45', 'habit', '🏃', 'ออกกำลังกาย / วิ่ง', 'มีแสงแดดและยังไม่ชนช่วงเทรด', '1.25ชม.'),
+      makeBlock('17:45', '19:00', 'social', '👨‍👩‍👧', 'กินข้าวเย็น / ครอบครัว', 'โซนสังคมหลักของวันกะดึก', '1.25ชม.'),
+      makeBlock('19:00', t.tradeEnd, 'trade', '📈', 'หน้าต่างเทรดแบบตัดก่อนออกงาน', `เทรดได้ถึง ${t.tradeEnd} เพื่อเหลือเวลาเตรียมตัวและออกบ้าน`, '2.75ชม.'),
+      makeBlock(t.prepareStart, t.leaveHome, 'free', '📋', 'เตรียมตัวก่อนไปทำงาน', 'อาบน้ำ แต่งตัว เตรียมของ ไม่ควรเปิดไม้ใหม่แล้ว', '30น.'),
+      makeBlock(t.leaveHome, t.start, 'commute', '🚗', 'ขับรถไปทำงาน', `ออกบ้าน ${t.leaveHome} เพื่อให้ทันรหัส 23 (${t.start}–${t.end})`, '45น.',
+        { detail:[`ออกบ้าน ${t.leaveHome}`, 'ใช้ buffer 45 นาที', `เข้างาน ${t.start}`, 'รหัสกะ 23'] })
+    ]
+  };
+
+  return schedules[shift] || [];
+}
+
+function getDayoffSchedule(prevShift, nextShift) {
+  const afterNight = prevShift === 'night';
+  const beforeMorning = nextShift === 'morning';
+  const beforeAfternoon = nextShift === 'afternoon';
+  const beforeNight = nextShift === 'night';
+
+  // เคสสำคัญสุด: เมื่อวานกะดึก → วันนี้หยุด = เช้าวันหยุดยังเป็นเวลาหลังเลิกงานจริง
+  if (afterNight) {
+    const tradeEnd = beforeMorning ? '21:30' : (beforeNight ? '22:30' : '23:00');
+    const windStart = tradeEnd;
+    const sleepStart = beforeMorning ? '22:30' : '23:30';
+    const warnText = beforeMorning
+      ? 'หนักสุด: ออกจากกะดึกเช้าวันหยุด แล้วพรุ่งนี้ต้องกะเช้า — วันนี้ให้ถือเป็นวันฟื้นฟู ไม่ใช่วันอัดโปรเจค'
+      : beforeNight
+        ? 'วันนี้ออกจากกะดึกเช้า และพรุ่งนี้เข้ากะดึกต่อ — อย่าทำให้วันหยุดกลายเป็นวันนอนพังสองต่อ'
+        : 'วันนี้เริ่มจากหลังเลิกกะดึก ต้องให้การนอนมาก่อนงานส่วนตัว';
+
+    return [
+      makeBlock('00:00', '08:30', 'work', '🏢', 'งานประจำจากกะดึกเมื่อคืน', 'วันนี้เป็นวันหยุดในตาราง แต่เช้ายังเป็นเวลาทำงานต่อจากรหัส 23', '8.5ชม.',
+        { warn: 'ถ้าเมื่อวานเป็นกะดึก วันหยุดไม่ได้เริ่มแบบคนปกติ — มันเริ่มหลังเลิกงาน 08:30' }),
+      makeBlock('08:30', '08:45', 'free', '📋', 'สแกนนิ้วออก / เก็บของ', 'ส่งงาน เก็บของ ลดความรีบก่อนขับรถ', '15น.'),
+      makeBlock('08:45', '09:30', 'commute', '🚗', 'ขับรถกลับบ้าน', 'รถเช้า + ง่วงหลังทำงานทั้งคืน ต้องกัน buffer เต็ม', '45น.',
+        { detail:['เลิกกะดึก 08:30', 'พร้อมออก 08:45', 'ถึงบ้าน ~09:30', 'ถ้าง่วงมากให้จอดพักก่อน'] }),
+      makeBlock('09:30', '10:00', 'free', '🛁', 'อาบน้ำ / ปิดโหมดงาน', 'ลดแสง ลดมือถือ เตรียมเข้าสู่โหมดนอน', '30น.'),
+      makeBlock('10:00', '15:30', 'sleep', '🌙', 'นอนฟื้นฟูหลัก', 'เป้าหมายคือคืนสมองก่อนคิดเรื่องเทรดหรือโปรเจค', '5.5ชม.'),
+      makeBlock('15:30', '16:00', 'meal', '🍜', 'กินข้าวมื้อแรก', 'กินให้อิ่มพอดี ไม่หนักเกินไป', '30น.'),
+      makeBlock('16:00', '17:30', 'free', '🧠', 'งานโปรเจคเบา / จัดระบบ', 'ทำงานตัวเองแบบ low-intensity: Notion, สรุปไอเดีย, เช็กลิสต์ ไม่ใช่งานใช้สมองหนัก', '1.5ชม.'),
+      makeBlock('17:30', '18:30', 'habit', '🚶', 'เดินเบา / ยืดตัว', 'เน้นคลายร่าง ไม่ใช่วิ่งหนัก เพราะระบบประสาทยังล้า', '1ชม.'),
+      makeBlock('18:30', '19:00', 'meal', '🍜', 'กินข้าวเย็น / เตรียม mindset', 'เตรียมก่อนเข้าหน้าต่างเทรดแบบไม่รีบ', '30น.'),
+      makeBlock('19:00', tradeEnd, 'trade', '📈', 'ดูกราฟ / เทรดแบบคุมความเสี่ยง', beforeMorning ? 'ตัดหน้าต่างเทรดให้สั้น เพราะพรุ่งนี้ต้องตื่นกะเช้า' : 'วันนี้เทรดได้ แต่ให้ลดความดุดันเพราะเพิ่งออกจากกะดึก', beforeMorning ? '2.5ชม.' : (beforeNight ? '3.5ชม.' : '4ชม.')),
+      makeBlock(windStart, sleepStart, 'free', '🌙', 'Wind down / ปิดจอ', warnText, beforeMorning ? '1ชม.' : '30น.',
+        { warn: warnText }),
+      makeBlock(sleepStart, '00:00', 'sleep', '💤', 'เข้านอนให้ไว', beforeMorning ? 'ล็อกนอนเพื่อให้พรุ่งนี้กะเช้าไม่พัง' : 'ชดเชยระบบนอนที่โดนกะดึกกินไป', beforeMorning ? '1.5ชม.' : '30น.')
+    ];
+  }
+
+  // เคสก่อนเข้ากะเช้า: ต้องตัด trade และเข้านอนไว
+  if (beforeMorning) {
+    return [
+      makeBlock('00:00', '08:00', 'sleep', '🌙', 'นอนหลับ', 'วันหยุดก่อนกะเช้า อย่านอนลากยาวจนคืนนี้หลับยาก', '8ชม.'),
+      makeBlock('08:00', '09:00', 'free', '☕', 'ตื่น / ดูกราฟเบาๆ', 'เช็กตลาด ข่าว และ bias ใหญ่ ไม่เปิดโหมดจริงจังเกินไป', '1ชม.'),
+      makeBlock('09:00', '10:30', 'habit', '🏃', 'ออกกำลังกาย / วิ่ง', 'ลงแรงช่วงเช้าเพื่อให้กลางคืนหลับง่าย', '1.5ชม.'),
+      makeBlock('10:30', '12:30', 'free', '💻', 'งานโปรเจคตัวเอง', 'ทำงานสำคัญสุดของตัวเองก่อนเที่ยง: journal, Notion, dashboard, e-book', '2ชม.'),
+      makeBlock('12:30', '13:30', 'meal', '🍜', 'กินข้าว / พักสมอง', 'พักจริง ไม่เอางานมานั่งเคี้ยวด้วย', '1ชม.'),
+      makeBlock('13:30', '16:30', 'free', '🧠', 'Deep Work รอบสอง', 'งานที่สร้างอนาคต: พัฒนาระบบเทรด, ทำคอนเทนต์, จัดไฟล์โปรเจค', '3ชม.'),
+      makeBlock('16:30', '18:30', 'social', '👨‍👩‍👧', 'ครอบครัว / ธุระส่วนตัว', 'เคลียร์ชีวิตจริงก่อนเข้าช่วงตลาด', '2ชม.'),
+      makeBlock('18:30', '19:00', 'meal', '🍜', 'กินข้าวเย็น / เตรียมแผน', 'เตรียมแผนเทรดสั้นๆ', '30น.'),
+      makeBlock('19:00', '22:00', 'trade', '📈', 'ดูกราฟ / เทรดแบบตัดเวลา', 'พรุ่งนี้กะเช้า ห้ามลากเต็ม 23:00 เพราะต้องตื่น 06:30', '3ชม.',
+        { warn: 'วันหยุดก่อนกะเช้า: ปิดจอก่อน 22:00 ไม่งั้นพรุ่งนี้เช้าพังตั้งแต่ยังไม่สแกนนิ้ว' }),
+      makeBlock('22:00', '23:00', 'free', '🌙', 'Wind down', 'ปิดจอ อาบน้ำ เตรียมชุด เตรียมของสำหรับรหัส 07', '1ชม.'),
+      makeBlock('23:00', '00:00', 'sleep', '💤', 'เข้านอน', 'ล็อกจังหวะนอนเพื่อออกบ้าน 07:20 วันถัดไป', '1ชม.')
+    ];
+  }
+
+  // เคสก่อนเข้ากะบ่าย: ใช้วันหยุดได้ค่อนข้างเต็ม แต่ไม่ควรนอนดึกเกิน
+  if (beforeAfternoon) {
+    return [
+      makeBlock('00:00', '08:30', 'sleep', '🌙', 'นอนหลับ', 'พักเต็มก่อนใช้วันหยุดทำงานของตัวเอง', '8.5ชม.'),
+      makeBlock('08:30', '09:30', 'free', '☕', 'ดูกราฟ / วางแผนวัน', 'เช็กข่าว ตลาด และเลือก 1 งานหลักของวัน', '1ชม.'),
+      makeBlock('09:30', '11:00', 'habit', '🏃', 'ออกกำลังกาย / วิ่ง', 'ใช้ช่วงเช้าก่อนอากาศร้อนและก่อนงานโปรเจค', '1.5ชม.'),
+      makeBlock('11:00', '12:00', 'meal', '🍜', 'กินข้าว / อาบน้ำ', 'รีเซ็ตก่อน deep work', '1ชม.'),
+      makeBlock('12:00', '15:30', 'free', '💻', 'งานโปรเจคตัวเอง', 'ทำงานชิ้นใหญ่: template, e-book, journal, system trading', '3.5ชม.'),
+      makeBlock('15:30', '17:30', 'social', '👨‍👩‍👧', 'ครอบครัว / ธุระส่วนตัว', 'เติมชีวิตนอกกราฟ ไม่งั้นหัวจะเป็นแท่งเทียนเดินได้', '2ชม.'),
+      makeBlock('17:30', '18:30', 'free', '📊', 'เตรียมแผนเทรด', 'Mark zone, ตั้ง alert, เขียน if/then ก่อนตลาดเปิด', '1ชม.'),
+      makeBlock('18:30', '19:00', 'meal', '🍜', 'กินข้าวเย็น', 'กินให้จบก่อนตลาดเปิด', '30น.'),
+      makeBlock('19:00', '23:00', 'trade', '📈', 'หน้าต่างเทรด', 'วันหยุดก่อนกะบ่ายยังเทรดเต็มได้ แต่ไม่ควรลากหลัง 23:00', '4ชม.'),
+      makeBlock('23:00', '00:00', 'free', '🌙', 'Wind down / เตรียมนอน', 'พรุ่งนี้ตื่นช่วง 08:00–09:00 ยังทันกะ 13:30', '1ชม.')
+    ];
+  }
+
+  // เคสก่อนเข้ากะดึก: ไม่ต้องบังคับนอนไว แต่ต้องกันพลังไว้สำหรับคืนถัดไป
+  if (beforeNight) {
+    return [
+      makeBlock('00:00', '09:00', 'sleep', '🌙', 'นอนหลับยาว', 'วันหยุดก่อนกะดึก ไม่ต้องตื่นเช้าเกินไป ให้ร่างกายมี buffer', '9ชม.'),
+      makeBlock('09:00', '10:00', 'free', '☕', 'ตื่น / ดูกราฟเบาๆ', 'เช็กภาพใหญ่ ไม่เปิดโหมดลุยทันที', '1ชม.'),
+      makeBlock('10:00', '12:30', 'free', '💻', 'งานโปรเจคตัวเอง', 'งานที่ต้องใช้สมองให้ทำก่อนเที่ยง เพราะเย็นต้องเก็บพลังไว้', '2.5ชม.'),
+      makeBlock('12:30', '13:30', 'meal', '🍜', 'กินข้าว / พัก', 'พักจริง', '1ชม.'),
+      makeBlock('13:30', '15:00', 'habit', '🏃', 'ออกกำลังกายเบา–กลาง', 'อย่าอัดหนักเกิน เพราะคืนถัดไปต้องทำงาน', '1.5ชม.'),
+      makeBlock('15:00', '16:30', 'free', '🧘', 'พัก / งีบสั้นได้', 'ถ้าง่วงให้งีบ 20–30 นาที ห้ามหลับยาวจนกลางคืนตาค้าง', '1.5ชม.'),
+      makeBlock('16:30', '18:30', 'social', '👨‍👩‍👧', 'ครอบครัว / ธุระส่วนตัว', 'จัดการชีวิตก่อนเข้าสู่โหมดตลาด', '2ชม.'),
+      makeBlock('18:30', '19:00', 'meal', '🍜', 'กินข้าวเย็น', 'เติมพลังงานก่อนเทรด', '30น.'),
+      makeBlock('19:00', '23:00', 'trade', '📈', 'หน้าต่างเทรด', 'เทรดเต็มได้ แต่ห้ามลากดึกหลัง 23:00 เพราะพรุ่งนี้เข้ากะดึก', '4ชม.'),
+      makeBlock('23:00', '00:00', 'free', '🌙', 'ผ่อนคลาย / ปิดจอ', 'รักษาระบบประสาทให้พร้อมสำหรับคืนถัดไป', '1ชม.')
+    ];
+  }
+
+  // วันหยุดทั่วไป / วันหยุดต่อวันหยุด
+  return [
+    makeBlock('00:00', '08:30', 'sleep', '🌙', 'นอนหลับเต็มที่', 'วันหยุดจริง — ไม่ต้องตั้งนาฬิกาโหด', '8.5ชม.'),
+    makeBlock('08:30', '09:30', 'free', '☕', 'ดูกราฟ / วางแผนวัน', 'ดู bias ใหญ่ ข่าว และเลือกงานสำคัญ 1 อย่าง', '1ชม.'),
+    makeBlock('09:30', '11:00', 'habit', '🏃', 'ออกกำลังกาย / วิ่ง', 'ใช้ร่างกายก่อนใช้สมอง จะได้ไม่จมกับจอทั้งวัน', '1.5ชม.'),
+    makeBlock('11:00', '12:00', 'meal', '🍜', 'กินข้าว / อาบน้ำ', 'รีเซ็ตก่อนเริ่มงานของตัวเอง', '1ชม.'),
+    makeBlock('12:00', '15:30', 'free', '💻', 'งานโปรเจคตัวเอง', 'Deep Work: ระบบเทรด, Notion, journal, e-book, dashboard', '3.5ชม.'),
+    makeBlock('15:30', '17:30', 'social', '👨‍👩‍👧', 'ครอบครัว / เพื่อน / ธุระ', 'ชีวิตนอกตลาด ต้องมี ไม่งั้นพอร์ตบวกแต่คนพัง', '2ชม.'),
+    makeBlock('17:30', '18:30', 'free', '📊', 'เตรียมแผนเทรด', 'Mark zone, ตั้ง alert, เขียนแผนก่อนตลาดเปิด', '1ชม.'),
+    makeBlock('18:30', '19:00', 'meal', '🍜', 'กินข้าวเย็น', 'กินให้จบก่อนตลาดเปิด', '30น.'),
+    makeBlock('19:00', '23:00', 'trade', '📈', 'หน้าต่างเทรด', 'NY Open — วันที่สมองสดที่สุด ใช้ให้คม ไม่ใช่ใช้ให้เยอะ', '4ชม.'),
+    makeBlock('23:00', '00:00', 'free', '🌙', 'สรุป journal / Wind down', 'สรุปเทรด 10 นาที แล้วปิดจอ', '1ชม.')
+  ];
+}
+
+function getTransitionWarnings() {
+  const { prev, current, next } = getTransitionContext();
+  const items = [];
+  const add = (type, text) => items.push({ type, text });
+
+  if (current === 'dayoff') {
+    if (prev === 'night') add('warn', 'เมื่อวานกะดึก → วันนี้หยุด: เช้าวันหยุดยังเป็นเวลาทำงานต่อถึง 08:30 ต้องนอนฟื้นฟูก่อนทำโปรเจค');
+    if (next === 'morning') add('warn', 'พรุ่งนี้กะเช้า: วันนี้ต้องปิดจอเร็วและเข้านอนประมาณ 23:00');
+    if (next === 'afternoon') add('tip', 'พรุ่งนี้กะบ่าย: วันนี้ทำโปรเจคได้ค่อนข้างเต็ม แต่ไม่ควรนอนดึกเกิน 00:00');
+    if (next === 'night') add('tip', 'พรุ่งนี้กะดึก: วันนี้ไม่ต้องตื่นเช้ามาก และควรเก็บแรงช่วงเย็นไว้');
+    if (prev === 'night' && next === 'night') add('warn', 'กะดึกคั่นวันหยุดแล้วกลับกะดึก: อย่าใช้วันหยุดเป็นวัน overwork เพราะ recovery จะไม่ทัน');
+  }
+
+  if (current === 'morning' && prev === 'night') add('warn', 'กะดึก → กะเช้า เป็น transition ที่ไม่ควรเกิด ถ้าเกิดจริงต้องถือว่านอนขาดหนักมาก');
+  if (current === 'morning' && prev === 'afternoon') add('warn', 'กะบ่าย → กะเช้า: เลิกดึกแล้วต้องตื่นเช้า ควรตัดกิจกรรมกลางคืนทั้งหมด');
+  if (current === 'afternoon' && prev === 'morning') add('tip', 'กะเช้า → กะบ่าย: ใช้เช้าวันนี้ออกกำลังกาย/โปรเจคได้ แต่ต้องออกบ้าน 12:45');
+  if (current === 'night' && prev === 'morning') add('tip', 'กะเช้า → กะดึก: มีเวลาฟื้นตัวเยอะ แต่ควรงีบสั้นช่วงบ่ายถ้าง่วง');
+  if (current === 'night' && prev === 'afternoon') add('warn', 'กะบ่าย → กะดึก: เลิกดึกติดกันสองแบบ ระวังสมองล้าและการตัดสินใจตอนเทรด');
+  if (current === 'afternoon' && next === 'morning') add('warn', 'วันนี้กะบ่าย พรุ่งนี้กะเช้า: หลังเลิก 23:00 ต้องกลับบ้านแล้วนอนทันที');
+  if (current === 'night' && next === 'morning') add('warn', 'วันนี้กะดึก พรุ่งนี้กะเช้า: เวลาพักแทบไม่พอ ควรแจ้งปรับตารางถ้าเป็นไปได้');
+
+  return items;
+}
+
+function getInsights(shift) {
+  const base = {
+    morning: [
+      { type:'ok',   text:'รหัส 07 = 08:00–17:30 ใช้เวลาใหม่แล้ว ไม่ใช่ 07:00–15:30' },
+      { type:'tip',  text:'หลังเลิกงาน 17:30 ต้องบวกเก็บของ 15 นาที + เดินทางกลับ ทำให้ถึงบ้านจริงประมาณ 18:20' },
+      { type:'ok',   text:'หน้าต่างเทรด 19:00–23:00 ยังใช้ได้ เพราะกลับถึงบ้านก่อนตลาด NY เปิด' },
+      { type:'warn', text:'เวลาหลังเลิกงานเหลือน้อยกว่าเดิมมาก อย่ายัดวิ่งยาวก่อนเทรด' },
+    ],
+    afternoon: [
+      { type:'ok',   text:'รหัส 15 = 13:30–23:00 ต้องออกบ้านประมาณ 12:45' },
+      { type:'warn', text:'หน้าต่างเทรด 19:00–23:00 อยู่ในเวลางานเต็มๆ ควรใช้ Alert ไม่ควรจ้องกราฟเหมือนวันหยุด' },
+      { type:'warn', text:'เลิก 23:00 + เก็บของ + ขับรถ → ถึงบ้านจริงประมาณ 23:50 ไม่ควรวางแผนกิจกรรมต่อเยอะ' },
+      { type:'tip',  text:'ออกกำลังกายควรวางช่วงเช้า 09:30–11:00 เพราะหลังเลิกงานแทบไม่มีช่องว่าง' },
+    ],
+    night: [
+      { type:'warn', text:'รหัส 23 = 23:00–08:30 ดังนั้นเวลานอนหลักต้องอยู่หลังเลิกงาน ไม่ใช่ 00:00–เช้า' },
+      { type:'warn', text:'เลิก 08:30 + เก็บของ 15 นาที + รถเช้า 45 นาที → ถึงบ้านจริงประมาณ 09:30' },
+      { type:'ok',   text:'หน้าต่างเทรดต้องตัดก่อนออกงาน: 19:00–21:45 แล้วเตรียมตัว 21:45–22:15' },
+      { type:'warn', text:'ห้ามเปิดไม้ใหม่ใกล้เวลา 21:45 เพราะจะลากเข้าช่วงเตรียมตัวและพังทั้งงานทั้งเทรด' },
+    ],
+    dayoff: [
+      { type:'ok',   text:'วันหยุดมี routine แล้ว: ดูกราฟ, งานโปรเจคตัวเอง, ออกกำลังกาย, ครอบครัว และเทรด' },
+      { type:'tip',  text:'ระบบจะดูวันก่อนหน้าและวันถัดไป เพื่อปรับวันหยุดไม่ให้ชนกับแพทเทินกะ' },
+      { type:'warn', text:'ถ้าวันก่อนหน้าเป็นกะดึก วันหยุดจะเริ่มจากการเลิกงาน 08:30 ไม่ใช่ตื่น 08:30 แบบวันหยุดปกติ' },
+      { type:'ok',   text:'วันหยุดทั่วไปใช้ช่วง 12:00–15:30 เป็น Deep Work สำหรับโปรเจคของตัวเอง' },
+    ]
+  };
+
+  return [...(base[shift] || []), ...getTransitionWarnings()];
+}
+
+function toMinutes(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function blockHours(b) {
+  if (!b.time || !b.end) return 0;
+  let start = toMinutes(b.time);
+  let end = toMinutes(b.end);
+  if (end <= start) end += 1440;
+  return (end - start) / 60;
+}
+
+function getStats(shift) {
+  // คำนวณจาก blocks จริง เพื่อให้วันหยุดที่เปลี่ยนตามกะก่อน/หลังไม่เพี้ยน
+  const stats = { work:0, sleep:0, trade:0, social:0, habit:0, commute:0, free:0 };
+  const blocks = getSchedule(shift);
+  for (const b of blocks) {
+    const h = blockHours(b);
+    if (b.cat === 'work') stats.work += h;
+    else if (b.cat === 'sleep') stats.sleep += h;
+    else if (b.cat === 'trade') stats.trade += h;
+    else if (b.cat === 'social') stats.social += h;
+    else if (b.cat === 'habit') stats.habit += h;
+    else if (b.cat === 'commute') stats.commute += h;
+    else if (b.cat === 'free' || b.cat === 'meal') stats.free += h;
+  }
+  for (const k of Object.keys(stats)) stats[k] = Math.round(stats[k] * 100) / 100;
+  return stats;
+}
+
+// ============================================================
+// CALENDAR RENDERING
+// ============================================================
+function getKey(y, m, d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+function renderCalendar() {
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const today = new Date();
+
+  document.getElementById('calMonth').textContent = `${THAI_MONTHS[currentMonth]} ${currentYear + 543}`;
+
+  let html = THAI_DAYS_SHORT.map(d => `<div class="cal-dow">${d}</div>`).join('');
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = getKey(currentYear, currentMonth, d);
+    const shift = scheduleData[key] || 'none';
+    const isToday = today.getFullYear() === currentYear && today.getMonth() === currentMonth && today.getDate() === d;
+    const isSelected = selectedDate === key;
+    const classes = ['cal-day', `shift-${shift}`, isToday ? 'today' : '', isSelected ? 'selected' : ''].filter(Boolean).join(' ');
+    html += `<div class="${classes}" onclick="selectDate('${key}', ${d})">
+      <div class="day-num">${d}</div>
+      ${shift !== 'none' ? `<div class="shift-dot" style="background:${shiftColor(shift)}"></div>` : ''}
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+  renderSummaryChips();
+}
+
+function shiftColor(s) {
+  return { morning:'#F59E0B', afternoon:'#3B82F6', night:'#7C3AED', dayoff:'#10B981', none:'#ccc' }[s] || '#ccc';
+}
+
+function renderSummaryChips() {
+  const counts = { morning:0, afternoon:0, night:0, dayoff:0, none:0 };
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const k = getKey(currentYear, currentMonth, d);
+    const s = scheduleData[k] || 'none';
+    counts[s]++;
+  }
+  const labels = { morning:'เช้า', afternoon:'บ่าย', night:'ดึก', dayoff:'หยุด' };
+  let html = '';
+  for (const [k, v] of Object.entries(counts)) {
+    if (k === 'none') continue;
+    if (v > 0) html += `<div class="chip chip-${k}">${labels[k]} ${v}วัน</div>`;
+  }
+  if (counts.none > 0) html += `<div class="chip chip-none">ยังไม่กรอก ${counts.none}วัน</div>`;
+  document.getElementById('summaryChips').innerHTML = html;
+}
+
+function selectDate(key, d) {
+  selectedDate = key;
+  renderCalendar();
+  renderMain();
+  updateShiftButtons();
+}
+
+function updateShiftButtons() {
+  const shift = selectedDate ? (scheduleData[selectedDate] || 'none') : 'none';
+  document.querySelectorAll('.shift-opt').forEach(el => el.classList.remove('active'));
+  if (shift !== 'none') {
+    const el = document.querySelector(`.opt-${shift}`);
+    if (el) el.classList.add('active');
+  }
+}
+
+function setShift(shift) {
+  if (!selectedDate) { alert('กรุณาเลือกวันในปฏิทินก่อน'); return; }
+  scheduleData[selectedDate] = shift;
+  localStorage.setItem('lifeSchedule', JSON.stringify(scheduleData));
+  renderCalendar();
+  renderMain();
+  updateShiftButtons();
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  renderCalendar();
+}
+
+function fillWeekdays(shift) {
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dow = new Date(currentYear, currentMonth, d).getDay();
+    if (dow >= 1 && dow <= 5) { scheduleData[getKey(currentYear, currentMonth, d)] = shift; }
+  }
+  localStorage.setItem('lifeSchedule', JSON.stringify(scheduleData));
+  renderCalendar();
+  if (selectedDate) renderMain();
+}
+
+function fillWeekends(shift) {
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dow = new Date(currentYear, currentMonth, d).getDay();
+    if (dow === 0 || dow === 6) { scheduleData[getKey(currentYear, currentMonth, d)] = shift; }
+  }
+  localStorage.setItem('lifeSchedule', JSON.stringify(scheduleData));
+  renderCalendar();
+  if (selectedDate) renderMain();
+}
+
+function clearMonth() {
+  if (!confirm('ล้างข้อมูลเดือนนี้ทั้งหมด?')) return;
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) delete scheduleData[getKey(currentYear, currentMonth, d)];
+  localStorage.setItem('lifeSchedule', JSON.stringify(scheduleData));
+  renderCalendar();
+  renderMain();
+}
+
+// ============================================================
+// MAIN CONTENT RENDERING
+// ============================================================
+let activeTab = 'timeline';
+
+function renderMain() {
+  const content = document.getElementById('mainContent');
+  if (!selectedDate) {
+    content.innerHTML = `<div class="empty-state">
+      <div class="es-icon">📅</div>
+      <div class="es-title">เลือกวันในปฏิทิน</div>
+      <div class="es-desc">คลิกวันไหนก็ได้ แล้วกำหนดกะงานด้านซ้าย<br>ตารางชีวิตจะแสดงอัตโนมัติ</div>
+    </div>`;
+    return;
+  }
+
+  const shift = scheduleData[selectedDate] || 'none';
+  const [y, m, d] = selectedDate.split('-').map(Number);
+  const dateObj = new Date(y, m-1, d);
+  const thaiDate = `${d} ${THAI_MONTHS[m-1]} ${y + 543}`;
+  const dow = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][dateObj.getDay()];
+  const shiftLabel = SHIFT_LABELS[shift] || 'ยังไม่กำหนด';
+  const badgeClass = `badge-${shift || 'none'}`;
+
+  let html = `
+    <div class="main-header">
+      <div>
+        <div class="main-date">วัน${dow}ที่ ${thaiDate}</div>
+        <div class="main-shift-badge ${badgeClass}">${shiftLabel}</div>
+      </div>
+    </div>`;
+
+  if (shift === 'none') {
+    html += `<div class="empty-state">
+      <div class="es-icon">⚙️</div>
+      <div class="es-title">ยังไม่ได้กำหนดกะ</div>
+      <div class="es-desc">เลือกกะงานด้านซ้ายเพื่อดูตารางชีวิตของวันนี้</div>
+    </div>`;
+    content.innerHTML = html;
+    return;
+  }
+
+  html += `<div class="tabs">
+    <button class="tab-btn ${activeTab==='timeline'?'active':''}" onclick="switchTab('timeline')">ตารางวัน</button>
+    <button class="tab-btn ${activeTab==='stats'?'active':''}" onclick="switchTab('stats')">สรุปเวลา</button>
+    <button class="tab-btn ${activeTab==='insight'?'active':''}" onclick="switchTab('insight')">ข้อควรระวัง</button>
+  </div>`;
+
+  if (activeTab === 'timeline') {
+    html += renderTimeline(shift);
+  } else if (activeTab === 'stats') {
+    html += renderStats(shift);
+  } else {
+    html += renderInsight(shift);
+  }
+
+  content.innerHTML = html;
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  renderMain();
+}
+
+function renderTimeline(shift) {
+  const blocks = getSchedule(shift);
+  let html = `
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--work)"></div>งานประจำ</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--sleep)"></div>นอนหลับ</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--trade)"></div>เทรด</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--habit)"></div>ออกกำลังกาย</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--social)"></div>สังคม</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--commute)"></div>เดินทาง</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--meal)"></div>มื้ออาหาร</div>
+    </div>
+    <div class="timeline-section">
+      <div class="timeline-header">
+        <div class="timeline-title">ตารางเวลา 24 ชั่วโมง</div>
+        <div class="tl-note">เวลาโดยประมาณ ปรับตามจริงได้</div>
+      </div>
+      <div class="timeline-body">`;
+
+  for (const b of blocks) {
+    html += `<div class="tl-row">
+      <div class="tl-time">${b.time}${b.end ? `<br><span style="font-size:9px;color:var(--text3)">–${b.end}</span>` : ''}</div>
+      <div class="tl-block tl-${b.cat}">
+        <div class="tl-icon">${b.icon}</div>
+        <div class="tl-info">
+          <div class="tl-label">${b.label}</div>
+          <div class="tl-desc">${b.desc}</div>
+          ${b.note ? `<div class="tl-desc" style="color:var(--social);margin-top:2px">💬 ${b.note}</div>` : ''}
+        </div>
+        <div class="tl-dur">${b.dur}</div>
+      </div>
+    </div>`;
+    if (b.warn) {
+      html += `<div class="warn-block">⚠️ ${b.warn}</div>`;
+    }
+    if (b.detail) {
+      html += `<div class="commute-detail">
+        ${b.detail.map(d => `<div class="commute-item">📍 ${d}</div>`).join('')}
+      </div>`;
+    }
+  }
+
+  html += `</div></div>`;
+  return html;
+}
+
+function renderStats(shift) {
+  const s = getStats(shift);
+  const cats = [
+    { key:'work',    label:'งานประจำ',       color:'var(--work)',    max:12 },
+    { key:'sleep',   label:'นอนหลับ',         color:'var(--sleep)',   max:10 },
+    { key:'trade',   label:'เทรด (โอกาส)',    color:'var(--trade)',   max:4  },
+    { key:'habit',   label:'ออกกำลังกาย',     color:'var(--habit)',   max:3  },
+    { key:'social',  label:'เวลาสังคม',       color:'var(--social)',  max:6  },
+    { key:'commute', label:'เดินทางรวม',       color:'var(--commute)', max:3  },
+    { key:'free',    label:'เวลาว่าง',         color:'var(--free)',    max:8  },
+  ];
+
+  let html = `<div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">งานประจำ</div>
+      <div class="stat-val">${s.work || 0}<span class="stat-unit"> ชม.</span></div>
+      <div class="stat-sub">${SHIFT_LABELS[shift]}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">นอนหลับ</div>
+      <div class="stat-val" style="color:${(s.sleep||0)<6?'#AD1457':'inherit'}">${s.sleep || 0}<span class="stat-unit"> ชม.</span></div>
+      <div class="stat-sub">${(s.sleep||0) < 6 ? '⚠️ ไม่พอ' : (s.sleep||0) >= 7 ? '✓ เพียงพอ' : 'ขั้นต่ำ'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">โอกาสเทรด</div>
+      <div class="stat-val" style="color:var(--trade)">${s.trade || 0}<span class="stat-unit"> ชม.</span></div>
+      <div class="stat-sub">${shift === 'night' ? 'ตัดก่อนออกงาน' : '19:00–23:00'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">เวลาสังคม</div>
+      <div class="stat-val" style="color:var(--social)">${s.social || 0}<span class="stat-unit"> ชม.</span></div>
+      <div class="stat-sub">${(s.social||0) === 0 ? 'ไม่มีวันนี้' : 'มีเวลา'}</div>
+    </div>
+  </div>
+
+  <div class="monthly-section">
+    <div class="monthly-title">สัดส่วนเวลาในวันนี้</div>
+    <div class="monthly-bars">`;
+
+  for (const c of cats) {
+    const val = s[c.key] || 0;
+    const pct = Math.min(100, (val / c.max) * 100);
+    html += `<div class="bar-row">
+      <div class="bar-label">${c.label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color}"></div></div>
+      <div class="bar-val">${val} ชม.</div>
+    </div>`;
+  }
+
+  html += `</div></div>`;
+  return html;
+}
+
+function renderInsight(shift) {
+  const insights = getInsights(shift);
+  const typeLabel = { ok:'ดี', warn:'ระวัง', tip:'เคล็ดลับ' };
+
+  let html = `<div class="insight-panel">
+    <div class="insight-header">💡 ข้อสังเกตสำหรับ${SHIFT_LABELS[shift]}</div>
+    <div class="insight-list">`;
+
+  for (const i of insights) {
+    html += `<div class="insight-item">
+      <div class="insight-badge badge-${i.type}">${typeLabel[i.type]}</div>
+      <div class="insight-text">${i.text}</div>
+    </div>`;
+  }
+
+  html += `</div></div>
+
+  <div class="insight-panel">
+    <div class="insight-header">📋 กฎเทรดที่ต้องจำ</div>
+    <div class="insight-list">
+      <div class="insight-item"><div class="insight-badge badge-warn">กฎ</div><div class="insight-text">Risk สูงสุด 10% ต่อไม้</div></div>
+      <div class="insight-item"><div class="insight-badge badge-warn">กฎ</div><div class="insight-text">เทรดได้สูงสุด 3 ไม้/วัน (+ เครดิต = สูงสุด 5 ไม้)</div></div>
+      <div class="insight-item"><div class="insight-badge badge-warn">กฎ</div><div class="insight-text">เสีย 2 ไม้ติดกัน = หยุดเลย ไม่มีข้อยกเว้น</div></div>
+      <div class="insight-item"><div class="insight-badge badge-ok">เครดิต</div><div class="insight-text">วันที่ไม่เทรดเลย = +2 เครดิต | 1 ไม้ = +1 | 2–3 ไม้ = +0</div></div>
+      <div class="insight-item"><div class="insight-badge badge-tip">หน้าต่าง</div><div class="insight-text">เทรดได้เฉพาะ 19:00–23:00 เท่านั้น (4 ชั่วโมง NY Open)</div></div>
+    </div>
+  </div>`;
+
+  return html;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderCalendar();
+renderMain();
+</script>
+</body>
+</html>
